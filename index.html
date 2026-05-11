@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Spotify Clone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green: #1DB954;
+      --bg: #121212;
+      --bg2: #181818;
+      --bg3: #282828;
+      --text: #FFFFFF;
+      --text-muted: #A7A7A7;
+      --sidebar-w: 240px;
+      --player-h: 90px;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) 1fr;
+      grid-template-rows: 1fr var(--player-h);
+      height: 100vh;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      background: #000;
+      padding: 24px 12px;
+      grid-row: 1 / 2;
+      overflow-y: auto;
+    }
+
+    .nav-list { list-style: none; margin-bottom: 16px; }
+    .nav-list li a {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 8px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.85rem;
+      border-radius: 4px;
+      transition: color 0.15s;
+    }
+    .nav-list li a:hover, .nav-list li a.active { color: var(--text); }
+    .divider { border: none; border-top: 1px solid #282828; margin: 8px 0 16px; }
+    .playlist-list { list-style: none; }
+    .playlist-list li a {
+      display: block;
+      padding: 8px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.85rem;
+      border-radius: 4px;
+      transition: color 0.15s;
+    }
+    .playlist-list li a:hover { color: var(--text); }
+
+    /* MAIN */
+    .main {
+      background: var(--bg);
+      grid-row: 1 / 2;
+      overflow-y: auto;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 32px;
+      position: sticky;
+      top: 0;
+      background: rgba(18,18,18,0.85);
+      backdrop-filter: blur(12px);
+      z-index: 10;
+    }
+    .topbar-nav { display: flex; gap: 8px; }
+    .topbar-nav button {
+      background: rgba(0,0,0,0.7);
+      border: none;
+      color: var(--text);
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .user-avatar {
+      width: 32px; height: 32px;
+      background: var(--green);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; color: #000; cursor: pointer;
+    }
+
+    .content { padding: 24px 32px; }
+    .greeting { font-size: 1.8rem; font-weight: 700; margin-bottom: 24px; }
+
+    .section { margin-bottom: 36px; }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 16px;
+    }
+    .section-title { font-size: 1.3rem; font-weight: 700; }
+    .section-more {
+      font-size: 0.75rem; font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      text-decoration: none;
+    }
+    .section-more:hover { color: var(--text); }
+
+    /* CARDS */
+    .cards-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg2);
+      border-radius: 8px;
+      padding: 16px;
+      cursor: pointer;
+      transition: background 0.2s;
+      animation: fadeUp 0.4s ease both;
+    }
+    .card:hover { background: var(--bg3); }
+    .card:hover .card-play { opacity: 1; transform: translateY(0); }
+
+    .card-img-wrap { position: relative; margin-bottom: 12px; }
+    .card-img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 6px;
+      display: block;
+    }
+    .card-play {
+      position: absolute;
+      bottom: 8px; right: 8px;
+      background: var(--green);
+      border: none; color: #000;
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.25s;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    }
+    .artist-img {
+        border-radius: 50%;
+    }
+    .card-title { font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; }
+    .card-sub { font-size: 0.8rem; color: var(--text-muted); }
+
+    .cards-row .card:nth-child(1) { animation-delay: 0.05s; }
+    .cards-row .card:nth-child(2) { animation-delay: 0.1s; }
+    .cards-row .card:nth-child(3) { animation-delay: 0.15s; }
+    .cards-row .card:nth-child(4) { animation-delay: 0.2s; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* PLAYER */
+    .player {
+      grid-column: 1 / -1;
+      background: #181818;
+      border-top: 1px solid #333;
+      display: grid;
+      grid-template-columns: 1fr 2fr 1fr;
+      align-items: center;
+      padding: 0 24px;
+      gap: 16px;
+    }
+    .player-track { display: flex; align-items: center; gap: 12px; }
+    .player-track img { width: 56px; height: 56px; border-radius: 4px; }
+    .player-track-name { font-size: 0.85rem; font-weight: 500; }
+    .player-track-artist { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+    .player-heart {
+      background: none; border: none;
+      color: var(--text-muted); cursor: pointer; font-size: 1rem; margin-left: 8px;
+    }
+    .player-heart.liked { color: var(--green); }
+
+    .player-center { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .player-controls { display: flex; align-items: center; gap: 20px; }
+    .ctrl-btn {
+      background: none; border: none;
+      color: var(--text-muted); cursor: pointer; font-size: 1rem;
+      transition: color 0.15s;
+    }
+    .ctrl-btn:hover { color: var(--text); }
+    .play-btn {
+      background: var(--text); border: none; color: #000;
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 1rem;
+    }
+    .play-btn:hover { background: #ddd; }
+
+    .progress-wrap { display: flex; align-items: center; gap: 10px; width: 100%; }
+    .time { font-size: 0.7rem; color: var(--text-muted); min-width: 32px; }
+    .progress-bar {
+      flex: 1; height: 4px;
+      background: #535353; border-radius: 2px; cursor: pointer;
+    }
+    .progress-fill {
+      height: 100%; background: var(--text);
+      border-radius: 2px; width: 35%;
+      transition: width 0.1s;
+    }
+    .progress-bar:hover .progress-fill { background: var(--green); }
+
+    .player-right { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+    .volume-bar { width: 80px; height: 4px; background: #535353; border-radius: 2px; cursor: pointer; }
+    .volume-fill { height: 100%; width: 65%; background: var(--text); border-radius: 2px; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <ul class="nav-list">
+      <li><a href="#" class="active"><i class="fas fa-home"></i> Home</a></li>
+      <li><a href="#"><i class="fas fa-search"></i> Search</a></li>
+      <li><a href="#"><i class="fas fa-book"></i> Your Library</a></li>
+    </ul>
+    <hr class="divider"/>
+    <ul class="nav-list">
+      <li><a href="#"><i class="fas fa-plus-square"></i> Create Playlist</a></li>
+      <li><a href="#"><i class="fas fa-heart"></i> Liked Songs</a></li>
+    </ul>
+    <hr class="divider"/>
+    <ul class="playlist-list">
+      <li><a href="#">Daily Mix 1</a></li>
+      <li><a href="#">Chill Vibes</a></li>
+      <li><a href="#">Top Hits 2024</a></li>
+      <li><a href="#">Lo-fi Study</a></li>
+      <li><a href="#">Workout Bangers</a></li>
+    </ul>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-nav">
+        <button><i class="fas fa-chevron-left"></i></button>
+        <button><i class="fas fa-chevron-right"></i></button>
+      </div>
+      <div class="user-avatar">U</div>
+    </div>
+    <div class="content">
+      <h1 class="greeting">Good evening</h1>
+      <div class="section">
+        <div class="section-header">
+          <h2 class="section-title">Recently played</h2>
+          <a href="#" class="section-more">Show all</a>
+        </div>
+        <div class="cards-row">
+          <div class="card" onclick="playTrack('After Hours','The Weeknd','sp1')">
+            <div class="card-img-wrap">
+              <img class="card-img" src="https://picsum.photos/seed/sp1/160/160" alt="album"/>
+              <button class="card-play"><i class="fas fa-play"></i></button>
+            </div>
+            <div class="card-title">After Hours</div>
+            <div class="card-sub">The Weeknd</div>
+          </div>
+          <div class="card" onclick="playTrack('Future Nostalgia','Dua Lipa','sp2')">
+            <div class="card-img-wrap">
+              <img class="card-img" src="https://picsum.photos/seed/sp2/160/160" alt="album"/>
+              <button class="card-play"><i class="fas fa-play"></i></button>
+            </div>
+            <div class="card-title">Future Nostalgia</div>
+            <div class="card-sub">Dua Lipa</div>
+          </div>
+          <div class="card" onclick="playTrack('Divide','Ed Sheeran','sp3')">
+            <div class="card-img-wrap">
+              <img class="card-img" src="https://picsum.photos/seed/sp3/160/160" alt="album"/>
+              <button class="card-play"><i class="fas fa-play"></i></button>
+            </div>
+            <div class="card-title">Divide</div>
+            <div class="card-sub">Ed Sheeran</div>
+          </div>
+          <div class="card" onclick="playTrack('Positions','Ariana Grande','sp4')">
+            <div class="card-img-wrap">
+              <img class="card-img" src="https://picsum.photos/seed/sp4/160/160" alt="album"/>
+              <button class="card-play"><i class="fas fa-play"></i></button>
+            </div>
+            <div class="card-title">Positions</div>
+            <div class="card-sub">Ariana Grande</div>
+          </div>
+        </div>
+      </div>
+      <!-- Top Artists-->
+       <div class="section">
+        <div class="section-header">
+            <h2 class="section-title">Your top artists</h2>
+            <a href="#" class="section-more">Show all</a>
+        </div>
+        <div class="cards-row">
+            <div class="card" onclick="playTrack('The Weeknd', 'Artist', 'sp1')">
+                <div class="card-img-wrap">
+                    <img class="card-img artist-img" src="https://picsum.photos/seed/ar1/160/160" alt="artist"/>
+                    <button class="card-play"><i class="fas fa-play"></i></button>
+                </div>
+                <div class="card-title">The Weeknd</div>
+                <div class="card-sub">Artist</div>
+            </div>
+            <div class="card" onclick="playTrack('Dua Lipa', 'Artist', 'sp2')">
+                <div class="card-img-wrap">
+                    <img class="card-img artist-img" src="https://picsum.photos/seed/ar2/160/160" alt="artist"/>
+                    <button class="card-play"><i class="fas fa-play"></i></button>
+                </div>
+                <div class="card-title">Dua Lipa</div>
+                <div class="card-sub">Artist</div>
+            </div>
+            <div class="card" onclick="playTrack('Drake', 'Artist', 'sp3')">
+                <div class="card-img-wrap">
+                    <img  class="card-img artist-img" src="https://picsum.photos/seed/ar3/160/160" alt="artist"/>
+                    <button class="card-play"><i class="fas fa-play"></i></button>
+                </div>
+                <div class="card-title">Drake</div>
+                <div class="card-sub">Artist</div>
+            </div>
+            <div class="card" onclick="playTrack('Taylor Swift', 'Artist', 'sp4')">
+                <div class="card-img-wrap">
+                    <img class="card-img artist-img" src="https://picsum.photos/seed/ar4/160/160" alt="artist"/>
+                    <button class="card-play"><i class="fas fa-play"></i></button>
+                </div>
+                <div class="card-title">Taylor Swift</div>
+                <div class="card-sub">Artist</div>
+            </div>
+        </div>
+       </div>
+       <!-- Made For You -->
+        <div class="section">
+            <div class="section-header">
+                <h2 class="section-title">Made For You</h2>
+                <a href="#" class="section-more">Show all</a>
+            </div>
+            <div class="cards-row">
+                <div class="card" onclick="playTrack('Daily Mix 1', 'The Weeknd & more', 'mx1')">
+                    <div class="card-img-wrap">
+                        <img class="card-img" src="https://picsum.photos/seed/mx1/160/160" alt="mix"/>
+                        <button class="card-play"><i class="fas fa-play"></i></button>
+                    </div>
+                    <div class="card-title">Daily Mix 1</div>
+                    <div class="card-sub">The Weeknd, Drake & more</div>
+                </div>
+                <div class="card" onclick="playTrack('Daily Mix2', 'Dua Lipa & more', 'mx2')">
+                    <div class="card-img-wrap">
+                        <img class="card-img" src="https://picsum.photos/seed/mx2/160/160" alt="mix"/>
+                        <button class="card-play"><i class="fas fa-play"></i></button>
+                    </div>
+                    <div class="card-title">Discover Weekly</div>
+                    <div class="card-sub">Your weekly mixtape</div>
+                </div>
+                <div class="card" onclick="playTrack('Release Radar', 'Catch new music', 'mx4')">
+                    <div class="card-img-wrap">
+                        <img class="card-img" src="https://picsum.photos/seed/mx4/160/160" alt="mix"/>
+                        <button class="card-play"><i class="fas fa-play"></i></button>
+                    </div>
+                    <div class="card-title">Release Radar</div>
+                    <div class="card-sub">Catch all the latest music</div>
+                </div>
+            </div>
+        </div>
+    </div>
+  </main>
+
+  <footer class="player">
+    <div class="player-track">
+      <img id="playerImg" src="https://picsum.photos/seed/sp1/56/56" alt="track"/>
+      <div class="player-track-info">
+        <div class="player-track-name" id="playerTrackName">After Hours</div>
+        <div class="player-track-artist" id="playerArtistName">The Weeknd</div>
+      </div>
+      <button class="player-heart" id="heartBtn" onclick="toggleHeart()">
+        <i class="far fa-heart"></i>
+      </button>
+    </div>
+    <div class="player-center">
+      <div class="player-controls">
+        <button class="ctrl-btn"><i class="fas fa-random"></i></button>
+        <button class="ctrl-btn"><i class="fas fa-step-backward"></i></button>
+        <button class="play-btn" onclick="togglePlay()">
+          <i class="fas fa-play" id="playIcon"></i>
+        </button>
+        <button class="ctrl-btn"><i class="fas fa-step-forward"></i></button>
+        <button class="ctrl-btn"><i class="fas fa-redo"></i></button>
+      </div>
+      <div class="progress-wrap">
+        <span class="time">1:17</span>
+        <div class="progress-bar" onclick="seekTrack(event)">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <span class="time">3:20</span>
+      </div>
+    </div>
+    <div class="player-right">
+      <button class="ctrl-btn"><i class="fas fa-volume-up"></i></button>
+      <div class="volume-bar">
+        <div class="volume-fill"></div>
+      </div>
+    </div>
+  </footer>
+
+</div>
+<script>
+  let isPlaying = false;
+  let progress = 35;
+  let progressInterval = null;
+
+  function playTrack(name, artist, seed) {
+    document.getElementById('playerTrackName').textContent = name;
+    document.getElementById('playerArtistName').textContent = artist;
+    document.getElementById('playerImg').src = `https://picsum.photos/seed/${seed}/56/56`;
+    isPlaying = true;
+    document.getElementById('playIcon').className = 'fas fa-pause';
+    startProgress();
+  }
+
+  function togglePlay() {
+    isPlaying = !isPlaying;
+    document.getElementById('playIcon').className = isPlaying ? 'fas fa-pause' : 'fas fa-play';
+    if (isPlaying) startProgress(); else clearInterval(progressInterval);
+  }
+
+  function startProgress() {
+    clearInterval(progressInterval);
+    progressInterval = setInterval(() => {
+      progress += 0.05;
+      if (progress >= 100) progress = 0;
+      document.getElementById('progressFill').style.width = progress + '%';
+    }, 100);
+  }
+
+  function seekTrack(e) {
+    const bar = e.currentTarget;
+    const rect = bar.getBoundingClientRect();
+    progress = ((e.clientX - rect.left) / rect.width) * 100;
+    document.getElementById('progressFill').style.width = progress + '%';
+  }
+
+  function toggleHeart() {
+    const btn = document.getElementById('heartBtn');
+    const icon = btn.querySelector('i');
+    btn.classList.toggle('liked');
+    icon.className = btn.classList.contains('liked') ? 'fas fa-heart' : 'far fa-heart';
+  }
+
+  startProgress();
+</script>
+</body>
+</html>
